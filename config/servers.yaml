@@ -1,0 +1,53 @@
+# config/servers.yaml — 서버 주소 및 포트 설정
+# 실제 배포 시 환경 변수로 오버라이드 가능
+
+servers:
+  robot:
+    host: "192.168.1.10"
+    ros_domain_id: 42
+    rosbridge_port: 9090
+    ssh_port: 22
+
+  gpu:
+    host: "192.168.1.20"
+    ros_domain_id: 42              # Robot과 동일 도메인 (DDS 직접 통신)
+    inference_port: 8080           # REST API fallback
+    ssh_port: 22
+
+  sim:
+    host: "192.168.1.30"           # Unity PC
+    ros_domain_id: 42
+    ros_tcp_port: 10000            # ROS-TCP-Connector
+    ssh_port: 22
+
+  admin_web:
+    host: "0.0.0.0"
+    http_port: 3000                # React frontend
+    api_port: 8000                 # FastAPI backend
+    ws_port: 8001                  # WebSocket hub
+    db_port: 5432                  # PostgreSQL
+    redis_port: 6379
+
+# ROS2 DDS 설정
+dds:
+  implementation: "rmw_fastrtps_cpp"  # 또는 rmw_cyclonedds_cpp
+  domain_id: 42
+  # 서버 간 통신이 다른 서브넷이면 discovery 설정 필요
+  peer_locators:
+    - "192.168.1.10"               # Robot
+    - "192.168.1.20"               # GPU
+    - "192.168.1.30"               # Sim
+
+# 토픽 네임스페이스
+topics:
+  namespace: "/delivery_robot"
+  robot_status: "/robot/status"
+  cmd_vel: "/cmd_vel"
+  camera_raw: "/camera/image_raw"
+  lidar_scan: "/scan"
+  imu_data: "/imu/data"
+  depth_out: "/perception/depth"
+  pose_out: "/perception/pose"
+  cloud_out: "/perception/cloud"
+  detections: "/semantic/detections"
+  global_pose: "/global_loc/pose"

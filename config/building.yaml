@@ -1,0 +1,55 @@
+# config/building.yaml — 건물 구조 (층/POI/엘레베이터) 설정
+# Admin Web Map Editor에서 편집 가능
+
+building:
+  name: "ABC 오피스"
+  total_floors: 3
+
+  floors:
+    - id: 1
+      name: "1층 로비"
+      map_file: "src/robot/delivery_robot_nav/maps/floor_1/occupancy.yaml"
+      semantic_file: "src/robot/delivery_robot_nav/maps/floor_1/semantic.json"
+      pois:
+        - {name: "정문", x: 2.0, y: 1.0, yaw: 0.0, type: "entrance"}
+        - {name: "엘레베이터_A_1F", x: 10.0, y: 5.0, yaw: 1.5708, type: "elevator", elevator_id: "elevator_A"}
+        - {name: "택배_보관소", x: 3.0, y: 8.0, yaw: 0.0, type: "pickup"}
+        - {name: "충전_스테이션", x: 1.0, y: 1.5, yaw: 3.1416, type: "charging"}
+
+    - id: 2
+      name: "2층 사무실"
+      map_file: "src/robot/delivery_robot_nav/maps/floor_2/occupancy.yaml"
+      semantic_file: "src/robot/delivery_robot_nav/maps/floor_2/semantic.json"
+      pois:
+        - {name: "엘레베이터_A_2F", x: 10.0, y: 5.0, yaw: -1.5708, type: "elevator", elevator_id: "elevator_A"}
+        - {name: "201호", x: 15.0, y: 3.0, yaw: 3.1416, type: "delivery"}
+        - {name: "202호", x: 18.0, y: 3.0, yaw: 3.1416, type: "delivery"}
+        - {name: "회의실_2A", x: 12.0, y: 10.0, yaw: 0.0, type: "delivery"}
+
+    - id: 3
+      name: "3층 사무실"
+      map_file: "src/robot/delivery_robot_nav/maps/floor_3/occupancy.yaml"
+      semantic_file: "src/robot/delivery_robot_nav/maps/floor_3/semantic.json"
+      pois:
+        - {name: "엘레베이터_A_3F", x: 10.0, y: 5.0, yaw: -1.5708, type: "elevator", elevator_id: "elevator_A"}
+        - {name: "301호", x: 14.0, y: 3.0, yaw: 3.1416, type: "delivery"}
+        - {name: "302호", x: 20.0, y: 7.0, yaw: 3.1416, type: "delivery"}
+        - {name: "임원실", x: 22.0, y: 12.0, yaw: 0.0, type: "delivery"}
+
+  elevators:
+    - id: "elevator_A"
+      floors: [1, 2, 3]
+      button_panel:
+        height_from_ground: 1.1    # meters
+        layout: "vertical"         # vertical | horizontal
+        button_spacing: 0.08       # meters between buttons
+      approach_pose:               # 팔 뻗기 전 정지 위치
+        floor_1: {x: 9.3, y: 5.0, yaw: 0.0}
+        floor_2: {x: 9.3, y: 5.0, yaw: 0.0}
+        floor_3: {x: 9.3, y: 5.0, yaw: 0.0}
+      inside_pose:                 # 탑승 후 대기 위치
+        floor_1: {x: 10.5, y: 5.0, yaw: 3.1416}
+        floor_2: {x: 10.5, y: 5.0, yaw: 3.1416}
+        floor_3: {x: 10.5, y: 5.0, yaw: 3.1416}
+      door_width: 1.2              # meters
+      travel_time_per_floor: 5.0   # seconds (평균)

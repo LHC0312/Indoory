@@ -1,0 +1,73 @@
+# config/robot.yaml — 로봇 하드웨어 파라미터
+
+robot:
+  name: "delivery_robot_v4"
+  base_frame: "base_link"
+  odom_frame: "odom"
+  map_frame: "map"
+
+  # LeKiwi 옴니 3륜 베이스
+  base:
+    type: "omnidirectional_3wheel"   # LeKiwi 포크
+    wheel_radius: 0.05               # meters
+    wheel_base: 0.235                # 바퀴 간격 (대각선)
+    max_linear_vel: 0.5              # m/s
+    max_angular_vel: 1.9             # rad/s
+    max_accel: 1.0                   # m/s^2
+
+  # SO-100 양팔 매니퓰레이터
+  arms:
+    left:
+      name: "left_arm"
+      dof: 6
+      base_frame: "left_arm_base"
+      ee_frame: "left_ee"
+      servo: "STS3215"
+      max_payload: 0.3               # kg
+    right:
+      name: "right_arm"
+      dof: 6
+      base_frame: "right_arm_base"
+      ee_frame: "right_ee"
+      servo: "STS3215"
+      max_payload: 0.3               # kg
+
+  # 센서
+  sensors:
+    camera:
+      topic: "/camera/image_raw"
+      frame: "camera_optical_frame"
+      fps: 30
+      resolution: [1920, 1080]
+      # DA3가 intrinsics 자동 추정 — 캘리브 불필요
+    lidar:
+      type: "RPLIDAR_A2"            # TBD: A1 | A2 | Livox
+      topic: "/scan"
+      frame: "lidar_link"
+      hz: 10
+      range_max: 12.0               # meters
+    imu:
+      type: "BNO055"
+      topic: "/imu/data"
+      frame: "imu_link"
+      hz: 100
+
+  # EKF 퓨전
+  ekf:
+    frequency: 50.0
+    sensors:
+      - type: "visual_odom"
+        topic: "/perception/pose"
+        weight: 0.6
+      - type: "lidar_odom"
+        topic: "/odom/lidar"
+        weight: 0.3
+      - type: "imu"
+        topic: "/imu/data"
+        weight: 0.1
+
+  # 컴퓨팅
+  compute:
+    robot_server: "raspberry_pi_5"
+    gpu_server: "workstation_rtx4090"
+    ros_version: "humble"           # humble (LTS)

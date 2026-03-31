@@ -1,0 +1,15 @@
+# Goal
+string elevator_id
+int32 from_floor
+int32 to_floor
+---
+# Result
+bool success
+int32 arrived_floor
+string message
+float32 total_time_seconds
+---
+# Feedback
+string phase   # approaching | call_button | waiting | entering | pressing_floor | riding | exiting
+string message
+float32 elapsed_seconds

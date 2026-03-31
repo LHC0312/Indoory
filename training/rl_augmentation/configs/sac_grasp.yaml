@@ -1,0 +1,42 @@
+# SAC 잡기 학습 설정
+task: grasp
+total_steps: 1_000_000
+seed: 42
+device: cuda
+num_envs: 256
+
+env:
+  max_episode_steps: 200
+  dt: 0.002
+  control_dt: 0.02
+  domain_rand: true
+  rand_object_pos: true
+  rand_object_size: true
+  rand_friction: true
+  rand_lighting: true
+  rand_camera_noise: true
+
+sac:
+  obs_dim: 32
+  action_dim: 6
+  hidden_dim: 256
+  num_critics: 2
+  gamma: 0.99
+  tau: 0.005
+  alpha: 0.2
+  auto_alpha: true
+  lr_actor: 3.0e-4
+  lr_critic: 3.0e-4
+  batch_size: 256
+  buffer_size: 1_000_000
+  warmup_steps: 10_000
+
+logging:
+  log_interval: 1000
+  eval_interval: 10_000
+  save_dir: "training/rl_augmentation/checkpoints/grasp"
+
+collection:
+  n_episodes: 500         # 성공 에피소드 수집 목표
+  min_reward: 5.0         # 성공 기준 reward
+  output: "training/rl_augmentation/datasets/rl_grasp_v1"

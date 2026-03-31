@@ -1,0 +1,90 @@
+version: "3.9"
+
+# 전체 스택 (개발 환경)
+# GPU Server + Admin Web + DB
+# Robot Server는 Pi5에서 별도 실행
+# Sim Server는 Unity PC에서 별도 실행
+
+services:
+  # ─────────────────────────────────────────
+  # GPU Server (AI 추론)
+  # ─────────────────────────────────────────
+  gpu_server:
+    build:
+      context: ..
+      dockerfile: docker/gpu_server.Dockerfile
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - ROS_DOMAIN_ID=42
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    volumes:
+      - ../config:/ros_v4/config:ro
+      - /models:/models:ro           # AI 모델 가중치
+    network_mode: host               # ROS2 DDS multicast를 위해 host 네트워크 필수
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────
+  # Admin Web Backend (FastAPI)
+  # ─────────────────────────────────────────
+  admin_api:
+    build:
+      context: ..
+      dockerfile: docker/admin_web.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://robot:robot@postgres:5432/delivery_robot
+      - REDIS_URL=redis://redis:6379
+      - ROSBRIDGE_URL=ws://localhost:9090
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ../admin_web/backend:/app
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────
+  # Admin Web Frontend (React)
+  # ─────────────────────────────────────────
+  admin_frontend:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ../admin_web/frontend:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8001
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────
+  # PostgreSQL
+  # ─────────────────────────────────────────
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=delivery_robot
+      - POSTGRES_USER=robot
+      - POSTGRES_PASSWORD=robot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────
+  # Redis (실시간 상태 캐시)
+  # ─────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

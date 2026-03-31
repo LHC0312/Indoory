@@ -1,0 +1,15 @@
+# Goal
+string object_label     # YOLO-World 레이블
+geometry_msgs/Point target_position_hint   # 3D 위치 힌트 (옵션)
+string arm              # left | right | auto
+---
+# Result
+bool success
+geometry_msgs/Pose final_grasp_pose
+float32 grasp_quality
+string message
+---
+# Feedback
+string phase            # detecting | planning | approaching | grasping | verifying
+float32 progress
+string message

@@ -1,0 +1,9 @@
+int32 floor
+bool use_current_image  # true면 현재 카메라, false면 initial_pose 힌트 사용
+geometry_msgs/PoseWithCovariance initial_pose_hint
+---
+bool success
+geometry_msgs/PoseWithCovariance estimated_pose
+float32 confidence
+string method_used      # salad_lightglue | amcl | da3
+string message

@@ -1,0 +1,54 @@
+# ROS2 build artifacts
+build/
+install/
+log/
+*.pyc
+__pycache__/
+*.egg-info/
+
+# Python
+.venv/
+venv/
+.env
+*.pth
+
+# Models / weights (too large for git)
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.bin
+models/weights/
+
+# Logs
+logs/*.log
+logs/*.jsonl
+
+# Unity build
+*.unity
+*.meta
+UnityProject/Library/
+UnityProject/Temp/
+
+# Docker volumes
+docker/volumes/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Admin web
+admin_web/frontend/node_modules/
+admin_web/frontend/dist/
+admin_web/frontend/.next/
+admin_web/backend/__pycache__/
+admin_web/backend/*.db
+
+# Training
+training/lerobot/datasets/*.hdf5
+training/lerobot/datasets/*.parquet
+training/rl_augmentation/data/

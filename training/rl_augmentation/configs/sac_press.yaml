@@ -1,0 +1,26 @@
+# SAC 버튼 누르기 학습 설정
+task: press
+total_steps: 500_000
+seed: 42
+device: cuda
+num_envs: 128
+
+env:
+  max_episode_steps: 100
+  domain_rand: true
+  rand_object_pos: true   # 버튼 위치 랜덤화
+
+sac:
+  obs_dim: 32
+  action_dim: 6
+  hidden_dim: 256
+  gamma: 0.99
+  lr_actor: 3.0e-4
+  lr_critic: 3.0e-4
+  batch_size: 256
+  warmup_steps: 5_000
+
+collection:
+  n_episodes: 300
+  min_reward: 8.0
+  output: "training/rl_augmentation/datasets/rl_press_v1"

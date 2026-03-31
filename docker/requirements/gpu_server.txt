@@ -1,0 +1,10 @@
+# GPU Server Python 의존성
+torch>=2.1.0
+torchvision>=0.16.0
+numpy>=1.24.0
+opencv-python-headless>=4.8.0
+scipy>=1.11.0
+open3d>=0.17.0
+pyyaml>=6.0
+lerobot
+# DA3, GSAM2, SALAD, LightGlue는 Phase 3에서 추가

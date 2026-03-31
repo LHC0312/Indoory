@@ -1,0 +1,7 @@
+string module_type    # unified_slam | object_detection | segmentation | ...
+string model_name     # da3 | yolo_world | ...
+---
+bool success
+string previous_model
+string current_model
+string message

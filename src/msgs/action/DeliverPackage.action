@@ -1,0 +1,21 @@
+# Goal
+string task_id
+int32 from_floor
+string from_poi
+int32 to_floor
+string to_poi
+string item_description
+---
+# Result
+bool success
+string final_status
+string message
+float32 total_time_seconds
+---
+# Feedback
+string current_phase    # pickup | elevator | navigation | dropoff
+string current_action
+float32 progress        # 0.0 ~ 1.0
+int32 current_floor
+float32 x
+float32 y

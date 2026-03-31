@@ -1,0 +1,171 @@
+# config/models.yaml — AI 모델 선택 설정
+# active_model 한 줄만 바꾸면 전체 모델 교체됨 (ModelFactory 자동 처리)
+# Admin Web의 Model Manager 페이지에서 런타임 교체 가능
+
+# ──────────────────────────────────────────
+# 1. 통합 Depth + Pose (Visual SLAM)
+# ──────────────────────────────────────────
+unified_slam:
+  active_model: "da3"              # da3 | mastr_slam | vggt | dpv_slam | orb_slam3
+  models:
+    da3:
+      module: "models.slam.da3_adapter"
+      class: "DA3Adapter"
+      params:
+        checkpoint: "/models/da3/weights.pth"
+        backbone: "dinov2_large"   # dinov2_small | dinov2_base | dinov2_large
+        mode: "online"             # online (실시간) | offline (맵핑)
+        image_size: [518, 518]
+        max_depth: 20.0
+        device: "cuda"
+    mastr_slam:
+      module: "models.slam.mastr_slam_adapter"
+      class: "MASt3RSLAMAdapter"
+      params:
+        checkpoint: "/models/mast3r/weights.pth"
+        device: "cuda"
+    vggt:
+      module: "models.slam.vggt_adapter"
+      class: "VGGTAdapter"
+      params:
+        checkpoint: "/models/vggt/weights.pth"
+        device: "cuda"
+    dpv_slam:
+      module: "models.slam.dpv_slam_adapter"
+      class: "DPVSLAMAdapter"
+      params:
+        weights: "/models/dpv_slam/droid.pth"
+        buffer: 512
+        image_size: [320, 512]
+    orb_slam3:
+      module: "models.slam.orb_slam3_adapter"
+      class: "ORBSLAM3Adapter"
+      params:
+        vocab: "/models/orb_slam3/ORBvoc.txt"
+        config: "/models/orb_slam3/camera.yaml"
+        sensor_type: "MONOCULAR"
+
+# ──────────────────────────────────────────
+# 2. 객체 탐지
+# ──────────────────────────────────────────
+object_detection:
+  active_model: "yolo_world"       # yolo_world | grounded_sam2 | florence2
+  models:
+    yolo_world:
+      module: "models.detection.yolo_world_adapter"
+      class: "YOLOWorldAdapter"
+      params:
+        model_size: "l"            # s | m | l | x
+        conf_threshold: 0.3
+        iou_threshold: 0.5
+        device: "cuda"
+        default_labels:
+          - "package"
+          - "box"
+          - "envelope"
+          - "elevator button"
+          - "door handle"
+          - "person"
+    grounded_sam2:
+      module: "models.detection.grounded_sam2_adapter"
+      class: "GroundedSAM2Adapter"
+      params:
+        grounding_dino_config: "GroundingDINO_SwinT_OGC"
+        sam2_checkpoint: "/models/sam2/sam2_hiera_large.pt"
+        device: "cuda"
+
+# ──────────────────────────────────────────
+# 3. 세그멘테이션
+# ──────────────────────────────────────────
+segmentation:
+  active_model: "grounded_sam2"    # grounded_sam2 | sam2
+  models:
+    grounded_sam2:
+      module: "models.segmentation.grounded_sam2_seg_adapter"
+      class: "GroundedSAM2SegAdapter"
+      params:
+        sam2_checkpoint: "/models/sam2/sam2_hiera_large.pt"
+        sam2_config: "sam2_hiera_l"
+        device: "cuda"
+    sam2:
+      module: "models.segmentation.sam2_adapter"
+      class: "SAM2Adapter"
+      params:
+        checkpoint: "/models/sam2/sam2_hiera_large.pt"
+        config: "sam2_hiera_l"
+        device: "cuda"
+
+# ──────────────────────────────────────────
+# 4. Visual Place Recognition
+# ──────────────────────────────────────────
+place_recognition:
+  active_model: "salad"            # salad | anyloc
+  models:
+    salad:
+      module: "models.localization.salad_adapter"
+      class: "SALADAdapter"
+      params:
+        backbone: "dinov2"
+        aggregation: "salad"
+        checkpoint: "/models/salad/salad_dinov2.pth"
+        image_size: [322, 322]
+        device: "cuda"
+    anyloc:
+      module: "models.localization.anyloc_adapter"
+      class: "AnyLocAdapter"
+      params:
+        backbone: "dinov2_vitg14"
+        device: "cuda"
+
+# ──────────────────────────────────────────
+# 5. 특징점 매칭
+# ──────────────────────────────────────────
+feature_matching:
+  active_model: "lightglue"        # lightglue | superglue
+  models:
+    lightglue:
+      module: "models.localization.lightglue_adapter"
+      class: "LightGlueAdapter"
+      params:
+        extractor: "superpoint"    # superpoint | disk | aliked
+        max_keypoints: 2048
+        detection_threshold: 0.005
+        device: "cuda"
+
+# ──────────────────────────────────────────
+# 6. 매니퓰레이션 (Grasping / Placing)
+# ──────────────────────────────────────────
+grasp_planning:
+  active_model: "lerobot_act"      # lerobot_act | lerobot_diffusion | heuristic | rl_sac
+  models:
+    lerobot_act:
+      module: "models.manipulation.lerobot_act_adapter"
+      class: "LeRobotACTAdapter"
+      params:
+        # 학습 완료 후 업데이트
+        grasp_policy_path: "/models/lerobot/grasp_act_v1.pth"
+        place_policy_path: "/models/lerobot/place_act_v1.pth"
+        press_policy_path: "/models/lerobot/press_act_v1.pth"
+        chunk_size: 100            # ACT action chunk
+        device: "cuda"
+        rl_augmented: true         # RL augmentation 데이터 포함 여부
+    lerobot_diffusion:
+      module: "models.manipulation.lerobot_diffusion_adapter"
+      class: "LeRobotDiffusionAdapter"
+      params:
+        policy_path: "/models/lerobot/diffusion_grasp_v1.pth"
+        n_action_steps: 8
+        device: "cuda"
+    heuristic:
+      module: "models.manipulation.heuristic_grasp_adapter"
+      class: "HeuristicGraspAdapter"
+      params:
+        grasp_offset_z: 0.02       # bbox 상단으로부터 오프셋
+    rl_sac:
+      # MuJoCo MJX로 학습된 SAC 정책 (sim-to-real 전용)
+      module: "models.manipulation.rl_sac_adapter"
+      class: "RLSACAdapter"
+      params:
+        policy_path: "/models/rl/sac_grasp_v1.pth"
+        device: "cuda"
+        sim_to_real_scale: 0.95
