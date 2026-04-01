@@ -1,0 +1,177 @@
+<?xml version="1.0"?>
+<!--
+  delivery_task.xml — 메인 배달 Behavior Tree
+
+  흐름:
+    1. PackagePickup   — 택배 위치로 이동 + LeRobot ACT 잡기
+    2. ElevatorRide    — 필요 시 엘레베이터로 층 이동 (SameFloor면 스킵)
+    3. PackageDropoff  — 배달 위치로 이동 + 내려놓기
+-->
+<root BTCPP_format="4" main_tree_to_execute="DeliveryTask">
+
+  <!-- ================================================================
+       MAIN TREE
+  ================================================================ -->
+  <BehaviorTree ID="DeliveryTask">
+    <Sequence name="DeliverySequence">
+
+      <!-- 1. 택배 잡기 -->
+      <SubTree ID="PackagePickup" target_poi="{pickup_poi}"/>
+
+      <!-- 2. 층 이동 (필요 시) -->
+      <Fallback name="FloorTransport">
+        <Condition ID="IsSameFloor"
+                   from_floor="{pickup_floor}"
+                   to_floor="{delivery_floor}"/>
+        <SubTree ID="ElevatorRide"
+                 target_floor="{delivery_floor}"/>
+      </Fallback>
+
+      <!-- 3. 배달 -->
+      <SubTree ID="PackageDropoff" target_poi="{delivery_poi}"/>
+
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ================================================================
+       PackagePickup SUB-TREE
+  ================================================================ -->
+  <BehaviorTree ID="PackagePickup">
+    <Sequence name="PickupSequence">
+
+      <!-- 택배 위치로 네비게이션 -->
+      <Action ID="NavigateToPose"
+              goal="{target_poi}"
+              server_name="navigate_to_pose"/>
+
+      <!-- 택배 감지 (YOLO-World + DA3 depth) -->
+      <RetryUntilSuccessful num_cycles="3">
+        <Sequence>
+          <Action ID="DetectPackage"
+                  server_name="/object_detection/detect"
+                  label="package"
+                  result_pose="{package_pose_3d}"/>
+          <Condition ID="IsPoseValid" pose="{package_pose_3d}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+
+      <!-- LeRobot ACT Grasp -->
+      <RetryUntilSuccessful num_cycles="3">
+        <Action ID="GraspObject"
+                server_name="/grasp_planner/grasp"
+                target_pose="{package_pose_3d}"
+                arm="right"
+                result="{grasp_result}"/>
+      </RetryUntilSuccessful>
+
+      <!-- 잡기 확인 (비전 + 그리퍼 force) -->
+      <Condition ID="IsGraspSuccessful" result="{grasp_result}"/>
+
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ================================================================
+       ElevatorRide SUB-TREE
+  ================================================================ -->
+  <BehaviorTree ID="ElevatorRide">
+    <Sequence name="ElevatorSequence">
+
+      <!-- 엘레베이터 앞으로 이동 -->
+      <Action ID="NavigateToPOI"
+              poi_type="elevator"
+              result_pose="{elevator_approach_pose}"/>
+
+      <!-- 엘레베이터 호출 버튼 누르기 (MoveIt2) -->
+      <RetryUntilSuccessful num_cycles="2">
+        <Sequence>
+          <Action ID="DetectButton"
+                  server_name="/elevator/detect_button"
+                  button_type="call"
+                  result_pose="{button_pose}"/>
+          <Action ID="PressButton"
+                  server_name="/elevator/press_button"
+                  target_pose="{button_pose}"
+                  arm="left"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+
+      <!-- 엘레베이터 도착 대기 -->
+      <Action ID="WaitElevatorArrival"
+              server_name="/elevator/wait_arrival"
+              timeout_sec="60.0"/>
+
+      <!-- 엘레베이터 탑승 -->
+      <Action ID="EnterElevator"
+              server_name="navigate_to_pose"
+              goal="{elevator_inside_pose}"/>
+
+      <!-- 목적층 버튼 누르기 -->
+      <RetryUntilSuccessful num_cycles="2">
+        <Sequence>
+          <Action ID="DetectButton"
+                  server_name="/elevator/detect_button"
+                  button_type="floor"
+                  target_floor="{target_floor}"
+                  result_pose="{floor_button_pose}"/>
+          <Action ID="PressButton"
+                  server_name="/elevator/press_button"
+                  target_pose="{floor_button_pose}"
+                  arm="left"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+
+      <!-- 목적층 도착 대기 -->
+      <Action ID="WaitElevatorArrival"
+              server_name="/elevator/wait_arrival"
+              target_floor="{target_floor}"
+              timeout_sec="30.0"/>
+
+      <!-- 엘레베이터 하차 -->
+      <Action ID="ExitElevator"
+              server_name="navigate_to_pose"
+              goal="{elevator_exit_pose}"/>
+
+      <!-- 맵 전환 + Re-localization -->
+      <Sequence name="FloorSwitch">
+        <Action ID="SwitchFloorMap"
+                server_name="/floor_map_switcher/switch"
+                target_floor="{target_floor}"/>
+        <Action ID="GlobalLocalize"
+                server_name="/global_localization/localize"
+                timeout_sec="15.0"/>
+      </Sequence>
+
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ================================================================
+       PackageDropoff SUB-TREE
+  ================================================================ -->
+  <BehaviorTree ID="PackageDropoff">
+    <Sequence name="DropoffSequence">
+
+      <!-- 배달 위치로 이동 -->
+      <Action ID="NavigateToPose"
+              goal="{target_poi}"
+              server_name="navigate_to_pose"/>
+
+      <!-- LeRobot ACT Place -->
+      <RetryUntilSuccessful num_cycles="2">
+        <Action ID="PlaceObject"
+                server_name="/grasp_planner/place"
+                arm="right"
+                result="{place_result}"/>
+      </RetryUntilSuccessful>
+
+      <!-- 배달 완료 확인 -->
+      <Condition ID="IsPlaceSuccessful" result="{place_result}"/>
+
+      <!-- Admin Web 완료 알림 -->
+      <Action ID="NotifyDeliveryComplete"
+              server_name="/delivery/complete"
+              task_id="{task_id}"/>
+
+    </Sequence>
+  </BehaviorTree>
+
+</root>

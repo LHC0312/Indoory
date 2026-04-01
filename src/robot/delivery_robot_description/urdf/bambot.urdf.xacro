@@ -1,0 +1,88 @@
+<?xml version="1.0"?>
+<!--
+  BamBot — LeKiwi omni base + SO-100 dual arm
+  Main URDF. 모든 서브 xacro를 조립합니다.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="bambot">
+
+  <!-- sub-xacro includes -->
+  <xacro:include filename="$(find delivery_robot_description)/urdf/lekiwi_base.urdf.xacro"/>
+  <xacro:include filename="$(find delivery_robot_description)/urdf/so100_arm.urdf.xacro"/>
+
+  <!-- ============================================================
+       Torso (base_link 위에 팔을 올리는 구조물)
+  ============================================================ -->
+  <xacro:property name="torso_height" value="0.35"/>
+  <xacro:property name="torso_width"  value="0.30"/>
+  <xacro:property name="base_top_z"   value="0.04"/>  <!-- base_link half-height -->
+
+  <link name="torso_link">
+    <visual>
+      <origin xyz="0 0 ${torso_height/2}"/>
+      <geometry><box size="${torso_width} 0.12 ${torso_height}"/></geometry>
+      <material name="robot_body"><color rgba="0.3 0.5 0.8 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${torso_height/2}"/>
+      <geometry><box size="${torso_width} 0.12 ${torso_height}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="1.5"/>
+      <origin xyz="0 0 ${torso_height/2}"/>
+      <inertia ixx="0.05" ixy="0" ixz="0"
+               iyy="0.05" iyz="0"
+               izz="0.04"/>
+    </inertial>
+  </link>
+  <joint name="torso_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="torso_link"/>
+    <origin xyz="0 0 ${base_top_z}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================
+       Front RGB Camera (main perception)
+       torso 상단 중앙, 약간 아래 기울임
+  ============================================================ -->
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.04 0.12 0.03"/></geometry>
+      <material name="black"><color rgba="0.05 0.05 0.05 1.0"/></material>
+    </visual>
+    <collision><geometry><box size="0.04 0.12 0.03"/></geometry></collision>
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0"
+               iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="torso_link"/>
+    <child link="camera_link"/>
+    <!-- torso 상단 앞쪽, 15° 아래를 향함 -->
+    <origin xyz="0.07 0 ${torso_height - 0.02}" rpy="0 0.26 0"/>
+  </joint>
+
+  <!-- camera_optical_frame (ROS 관례: z 앞, x 오른, y 아래) -->
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- ============================================================
+       Dual Arms — left / right SO-100
+       torso 상단 좌우에 부착
+  ============================================================ -->
+  <xacro:so100_arm prefix="left"
+                   parent_link="torso_link"
+                   xyz="-0.15 0 ${torso_height - 0.02}"
+                   rpy="0 0 0"/>
+
+  <xacro:so100_arm prefix="right"
+                   parent_link="torso_link"
+                   xyz="0.15 0 ${torso_height - 0.02}"
+                   rpy="0 0 0"/>
+
+</robot>

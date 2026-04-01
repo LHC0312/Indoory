@@ -1,0 +1,192 @@
+<?xml version="1.0"?>
+<!--
+  SO-100 Arm URDF (6 DOF)
+  STS3215 servo joints — LeRobot 호환
+  shoulder_pan → shoulder_lift → elbow_flex → wrist_flex → wrist_roll → gripper
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="so100_arm">
+
+  <!-- ============================================================
+       Parameters
+  ============================================================ -->
+  <xacro:property name="link_mass"   value="0.12"/>
+  <xacro:property name="servo_mass"  value="0.06"/>
+  <xacro:property name="pi"          value="3.14159265358979"/>
+
+  <!-- STS3215 torque limit: ~2.5 N·m -->
+  <xacro:property name="effort_limit"    value="2.5"/>
+  <xacro:property name="velocity_limit"  value="3.14"/>  <!-- rad/s -->
+  <xacro:property name="damping"         value="0.02"/>
+  <xacro:property name="friction"        value="0.01"/>
+
+  <!-- ============================================================
+       Inertia macro (thin box)
+  ============================================================ -->
+  <xacro:macro name="box_inertia" params="mass x y z">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${mass*(x*x+z*z)/12}" iyz="0"
+               izz="${mass*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ============================================================
+       SO-100 Arm Macro — suffix 으로 left/right 구분
+  ============================================================ -->
+  <xacro:macro name="so100_arm" params="prefix parent_link xyz rpy">
+
+    <!-- Arm base (shoulder_pan) -->
+    <link name="${prefix}_arm_base_link">
+      <visual>
+        <geometry><box size="0.04 0.04 0.05"/></geometry>
+        <material name="light_gray"><color rgba="0.8 0.8 0.8 1.0"/></material>
+      </visual>
+      <collision><geometry><box size="0.04 0.04 0.05"/></geometry></collision>
+      <xacro:box_inertia mass="${servo_mass}" x="0.04" y="0.04" z="0.05"/>
+    </link>
+    <joint name="${prefix}_arm_base_joint" type="fixed">
+      <parent link="${parent_link}"/>
+      <child link="${prefix}_arm_base_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+
+    <!-- Joint 1: shoulder_pan (yaw) -->
+    <link name="${prefix}_shoulder_pan_link">
+      <visual>
+        <geometry><cylinder radius="0.02" length="0.04"/></geometry>
+        <material name="servo_color"><color rgba="0.6 0.6 0.9 1.0"/></material>
+      </visual>
+      <collision><geometry><cylinder radius="0.02" length="0.04"/></geometry></collision>
+      <xacro:box_inertia mass="${servo_mass}" x="0.04" y="0.04" z="0.04"/>
+    </link>
+    <joint name="${prefix}_shoulder_pan" type="revolute">
+      <parent link="${prefix}_arm_base_link"/>
+      <child link="${prefix}_shoulder_pan_link"/>
+      <origin xyz="0 0 0.045" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${-pi}" upper="${pi}" effort="${effort_limit}" velocity="${velocity_limit}"/>
+      <dynamics damping="${damping}" friction="${friction}"/>
+    </joint>
+
+    <!-- Joint 2: shoulder_lift (pitch) -->
+    <link name="${prefix}_upper_arm_link">
+      <visual>
+        <origin xyz="0 0 0.07"/>
+        <geometry><box size="0.03 0.03 0.14"/></geometry>
+        <material name="light_gray"><color rgba="0.8 0.8 0.8 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.07"/>
+        <geometry><box size="0.03 0.03 0.14"/></geometry>
+      </collision>
+      <xacro:box_inertia mass="${link_mass}" x="0.03" y="0.03" z="0.14"/>
+    </link>
+    <joint name="${prefix}_shoulder_lift" type="revolute">
+      <parent link="${prefix}_shoulder_pan_link"/>
+      <child link="${prefix}_upper_arm_link"/>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-pi/2}" upper="${pi/2}" effort="${effort_limit}" velocity="${velocity_limit}"/>
+      <dynamics damping="${damping}" friction="${friction}"/>
+    </joint>
+
+    <!-- Joint 3: elbow_flex (pitch) -->
+    <link name="${prefix}_forearm_link">
+      <visual>
+        <origin xyz="0 0 0.065"/>
+        <geometry><box size="0.025 0.025 0.13"/></geometry>
+        <material name="light_gray"><color rgba="0.8 0.8 0.8 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.065"/>
+        <geometry><box size="0.025 0.025 0.13"/></geometry>
+      </collision>
+      <xacro:box_inertia mass="${link_mass}" x="0.025" y="0.025" z="0.13"/>
+    </link>
+    <joint name="${prefix}_elbow_flex" type="revolute">
+      <parent link="${prefix}_upper_arm_link"/>
+      <child link="${prefix}_forearm_link"/>
+      <origin xyz="0 0 0.14" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-pi*2/3}" upper="${pi*2/3}" effort="${effort_limit}" velocity="${velocity_limit}"/>
+      <dynamics damping="${damping}" friction="${friction}"/>
+    </joint>
+
+    <!-- Joint 4: wrist_flex (pitch) -->
+    <link name="${prefix}_wrist_link">
+      <visual>
+        <geometry><box size="0.025 0.025 0.05"/></geometry>
+        <material name="servo_color"><color rgba="0.6 0.6 0.9 1.0"/></material>
+      </visual>
+      <collision><geometry><box size="0.025 0.025 0.05"/></geometry></collision>
+      <xacro:box_inertia mass="${servo_mass}" x="0.025" y="0.025" z="0.05"/>
+    </link>
+    <joint name="${prefix}_wrist_flex" type="revolute">
+      <parent link="${prefix}_forearm_link"/>
+      <child link="${prefix}_wrist_link"/>
+      <origin xyz="0 0 0.13" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-pi/2}" upper="${pi/2}" effort="${effort_limit}" velocity="${velocity_limit}"/>
+      <dynamics damping="${damping}" friction="${friction}"/>
+    </joint>
+
+    <!-- Joint 5: wrist_roll -->
+    <link name="${prefix}_wrist_roll_link">
+      <visual>
+        <geometry><cylinder radius="0.018" length="0.03"/></geometry>
+        <material name="servo_color"><color rgba="0.6 0.6 0.9 1.0"/></material>
+      </visual>
+      <collision><geometry><cylinder radius="0.018" length="0.03"/></geometry></collision>
+      <xacro:box_inertia mass="${servo_mass}" x="0.036" y="0.036" z="0.03"/>
+    </link>
+    <joint name="${prefix}_wrist_roll" type="revolute">
+      <parent link="${prefix}_wrist_link"/>
+      <child link="${prefix}_wrist_roll_link"/>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${-pi}" upper="${pi}" effort="${effort_limit}" velocity="${velocity_limit}"/>
+      <dynamics damping="${damping}" friction="${friction}"/>
+    </joint>
+
+    <!-- Joint 6: gripper (prismatic, simplified) -->
+    <link name="${prefix}_gripper_left_link">
+      <visual>
+        <origin xyz="0.025 0.01 0.03"/>
+        <geometry><box size="0.01 0.01 0.06"/></geometry>
+        <material name="dark_gray"><color rgba="0.2 0.2 0.2 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0.025 0.01 0.03"/>
+        <geometry><box size="0.01 0.01 0.06"/></geometry>
+      </collision>
+      <xacro:box_inertia mass="0.03" x="0.01" y="0.01" z="0.06"/>
+    </link>
+    <joint name="${prefix}_gripper" type="prismatic">
+      <parent link="${prefix}_wrist_roll_link"/>
+      <child link="${prefix}_gripper_left_link"/>
+      <origin xyz="0 0 0.03" rpy="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="0.0" upper="0.04" effort="1.0" velocity="0.1"/>
+      <dynamics damping="0.01"/>
+    </joint>
+
+    <!-- Tool frame (end-effector) -->
+    <link name="${prefix}_tool_link"/>
+    <joint name="${prefix}_tool_joint" type="fixed">
+      <parent link="${prefix}_wrist_roll_link"/>
+      <child link="${prefix}_tool_link"/>
+      <origin xyz="0 0 0.09" rpy="0 0 0"/>
+    </joint>
+
+    <!-- Camera mount on wrist (optional) -->
+    <link name="${prefix}_camera_link"/>
+    <joint name="${prefix}_camera_joint" type="fixed">
+      <parent link="${prefix}_wrist_roll_link"/>
+      <child link="${prefix}_camera_link"/>
+      <origin xyz="0.02 0 0.06" rpy="0 ${pi/6} 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

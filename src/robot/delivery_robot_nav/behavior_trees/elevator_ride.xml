@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+  elevator_ride.xml — 엘레베이터 탑승 단독 BT (재사용 가능)
+  delivery_task.xml의 ElevatorRide와 동일하나, 독립 실행 가능한 버전
+-->
+<root BTCPP_format="4" main_tree_to_execute="ElevatorRide">
+  <BehaviorTree ID="ElevatorRide">
+    <Sequence>
+      <Action ID="NavigateToPOI"   poi_type="elevator" result_pose="{approach}"/>
+      <RetryUntilSuccessful num_cycles="2">
+        <Sequence>
+          <Action ID="DetectButton"  button_type="call" result_pose="{call_btn}"/>
+          <Action ID="PressButton"   target_pose="{call_btn}" arm="left"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <Action ID="WaitElevatorArrival" timeout_sec="60.0"/>
+      <Action ID="EnterElevator"   goal="{elevator_inside_pose}"/>
+      <RetryUntilSuccessful num_cycles="2">
+        <Sequence>
+          <Action ID="DetectButton"  button_type="floor" target_floor="{target_floor}" result_pose="{floor_btn}"/>
+          <Action ID="PressButton"   target_pose="{floor_btn}" arm="left"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <Action ID="WaitElevatorArrival" target_floor="{target_floor}" timeout_sec="30.0"/>
+      <Action ID="ExitElevator"    goal="{elevator_exit_pose}"/>
+      <Action ID="SwitchFloorMap"  target_floor="{target_floor}"/>
+      <Action ID="GlobalLocalize"  timeout_sec="15.0"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>delivery_robot_nav</name>
+  <version>0.1.0</version>
+  <description>Nav2 설정, MPPI 파라미터, Behavior Trees, EKF 런치</description>
+  <maintainer email="dev@delivery-robot.local">Delivery Robot Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>nav2_bringup</depend>
+  <depend>nav2_bt_navigator</depend>
+  <depend>nav2_controller</depend>
+  <depend>nav2_map_server</depend>
+  <depend>nav2_planner</depend>
+  <depend>nav2_behaviors</depend>
+  <depend>nav2_lifecycle_manager</depend>
+  <depend>nav2_amcl</depend>
+  <depend>nav2_velocity_smoother</depend>
+  <depend>nav2_waypoint_follower</depend>
+  <depend>nav2_mppi_controller</depend>
+  <depend>nav2_smac_planner</depend>
+
+  <depend>delivery_robot_description</depend>
+  <depend>delivery_robot_ekf</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

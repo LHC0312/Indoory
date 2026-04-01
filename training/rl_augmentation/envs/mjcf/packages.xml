@@ -1,0 +1,82 @@
+<!-- packages.xml — 택배 오브젝트 프리셋
+     bambot.xml에 <include file="packages.xml"/> 로 포함하거나
+     grasp_env.py에서 동적 로드
+-->
+<mujoco model="packages">
+
+  <default>
+    <geom contype="1" conaffinity="1" condim="4"
+          friction="0.8 0.005 0.0001" solimp="0.9 0.95 0.001" solref="0.02 1"/>
+  </default>
+
+  <asset>
+    <material name="envelope_mat" rgba="0.95 0.9 0.6 1.0"/>
+    <material name="small_box_mat" rgba="0.55 0.35 0.15 1.0"/>
+    <material name="medium_box_mat" rgba="0.4 0.4 0.7 1.0"/>
+    <material name="large_box_mat"  rgba="0.7 0.15 0.15 1.0"/>
+  </asset>
+
+  <!-- ============================================================
+       소형 봉투 — 0.20×0.15×0.03m, 50g
+  ============================================================ -->
+  <worldbody>
+    <body name="small_envelope" pos="0 0 0.515">
+      <freejoint name="envelope_joint"/>
+      <geom name="envelope_col" type="box"
+            size="0.10 0.075 0.015"
+            mass="0.05"
+            material="envelope_mat"/>
+      <site name="envelope_grasp" pos="0 0 0"/>
+    </body>
+
+    <!-- ============================================================
+         소형 박스 — 0.15×0.10×0.08m, 150g
+    ============================================================ -->
+    <body name="small_box" pos="0.3 0 0.54">
+      <freejoint name="small_box_joint"/>
+      <geom name="small_box_col" type="box"
+            size="0.075 0.05 0.04"
+            mass="0.15"
+            material="small_box_mat"/>
+      <site name="small_box_grasp" pos="0 0 0"/>
+    </body>
+
+    <!-- ============================================================
+         중형 박스 — 0.25×0.20×0.15m, 250g
+    ============================================================ -->
+    <body name="medium_box" pos="0.6 0 0.575">
+      <freejoint name="medium_box_joint"/>
+      <geom name="medium_box_col" type="box"
+            size="0.125 0.10 0.075"
+            mass="0.25"
+            material="medium_box_mat"/>
+      <site name="medium_box_grasp" pos="0 0 0"/>
+    </body>
+
+    <!-- ============================================================
+         대형 박스 — 0.40×0.30×0.20m, 500g (트레이 필요)
+    ============================================================ -->
+    <body name="large_box" pos="0.9 0 0.60">
+      <freejoint name="large_box_joint"/>
+      <geom name="large_box_col" type="box"
+            size="0.20 0.15 0.10"
+            mass="0.50"
+            material="large_box_mat"/>
+      <site name="large_box_grasp" pos="0 0 0"/>
+    </body>
+
+  </worldbody>
+
+  <!-- ============================================================
+       배달 목표 영역 (site — reward 계산용)
+  ============================================================ -->
+  <worldbody>
+    <site name="delivery_zone_1F" pos="3.0 8.0 0.5" size="0.3 0.3 0.05" type="box"
+          rgba="0.2 0.8 0.2 0.3"/>
+    <site name="delivery_zone_2F" pos="15.0 3.0 0.5" size="0.3 0.3 0.05" type="box"
+          rgba="0.2 0.2 0.8 0.3"/>
+    <site name="delivery_zone_3F" pos="20.0 7.0 0.5" size="0.3 0.3 0.05" type="box"
+          rgba="0.8 0.2 0.2 0.3"/>
+  </worldbody>
+
+</mujoco>

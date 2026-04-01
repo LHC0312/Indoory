@@ -78,16 +78,90 @@
 
 ---
 
-## 다음 단계 — Phase 2 (2주차)
+## Phase 2 — 시뮬 인프라 (2주차)
+**기간**: 2026-03-31 ~
 
-### 2주차 계획
-- [ ] Unity 다층 환경 구성 (1F 로비, 2F~3F, 엘레베이터)
-- [ ] MuJoCo Plugin 설정 (택배 물리, SO-100 URDF)
-- [ ] ROS-TCP-Connector 연동
-- [ ] 센서 시뮬 구현 (RGB, LiDAR, IMU, GT Pose)
-- [ ] 엘레베이터 시뮬 (문 열림/닫힘, 층 이동)
-- [ ] `ElevatorStatus` 토픽 발행 구현
-- [ ] Sim Server launch 파일
+### 완료 항목
+
+#### 2026-03-31
+
+**Robot Description (URDF)**
+- [x] `src/robot/delivery_robot_description/urdf/lekiwi_base.urdf.xacro`
+  - LeKiwi 옴니 3-wheel base (base_link, 3× omni wheel joint, lidar/imu mount)
+  - base_footprint → base_link TF (Nav2 용)
+- [x] `src/robot/delivery_robot_description/urdf/so100_arm.urdf.xacro`
+  - SO-100 6-DOF 매크로 (`so100_arm`) — shoulder_pan/lift, elbow_flex, wrist_flex/roll, gripper
+  - 툴 프레임 (tool_link), 손목 카메라 마운트
+- [x] `src/robot/delivery_robot_description/urdf/bambot.urdf.xacro`
+  - LeKiwi + torso + camera_link + left/right SO-100 조립
+  - camera_optical_frame (ROS 관례 좌표계)
+- [x] `launch/robot_description.launch.py` — robot_state_publisher + joint_state_publisher
+
+**Sim Bridge (src/sim/)**
+- [x] `sensor_bridge_node.py` — Unity → ROS 토픽 리맵핑
+  - `/sim/camera/rgb` → `/camera/image_raw`
+  - `/sim/scan` → `/scan`
+  - `/sim/imu` → `/imu/data`
+  - `/sim/ground_truth/pose` → `/sim/gt_pose`
+  - stamp 갱신 처리
+- [x] `elevator_sim_node.py` — 엘레베이터 상태 머신
+  - 상태: IDLE→DOOR_OPENING→WAITING→DOOR_CLOSING→MOVING→ARRIVED
+  - `/elevator/call_floor` (Int32) 수신 → 층 이동 시뮬
+  - `/sim/elevator/door_cmd` (Bool) → Unity 문 애니메이션 트리거
+  - `/elevator/status` (JSON String), `/elevator/arrived` 발행
+- [x] `package_sim_node.py` — 택배 오브젝트 관리
+  - 프리셋 4종 (소형봉투/소형박스/중형박스/대형박스)
+  - 스폰/삭제 서비스 + Unity PoseArray 동기화
+  - 초기 배치: 1F 택배 보관소에 소형박스 2개
+- [x] `ros_tcp_config.py` — ROS-TCP-Connector 토픽/서비스 레지스트리
+- [x] `launch/sim_server.launch.py` — ros_tcp_endpoint + 브릿지 + 시뮬 노드 통합 런치
+
+**Nav2 설정 (src/robot/delivery_robot_nav/)**
+- [x] `config/nav2_params.yaml`
+  - MPPI Controller (Omni motion model, batch=2000, steps=56)
+  - SmacPlanner2D (전역 경로)
+  - 로컬 costmap: LiDAR obstacle + depth voxel + inflation
+  - 글로벌 costmap: static + obstacle + inflation
+  - AMCL: OmniMotionModel, 1000~2000 particles
+- [x] `behavior_trees/delivery_task.xml` — 메인 BT
+  - PackagePickup: NavigateToPose → DetectPackage → GraspObject
+  - ElevatorRide: 버튼 감지→누르기→탑승→층 선택→하차→맵전환→Re-loc
+  - PackageDropoff: NavigateToPose → PlaceObject → 완료 알림
+- [x] `behavior_trees/elevator_ride.xml` — 엘레베이터 단독 BT
+- [x] `launch/nav2.launch.py` — 전체 Nav2 스택 런치
+- [x] `launch/robot_server.launch.py` — Robot Server 통합 런치
+
+**EKF (src/robot/delivery_robot_ekf/)**
+- [x] `config/ekf_params.yaml`
+  - odom0: DA3 Visual Odometry `/perception/pose` (x,y,z 퓨전)
+  - odom1: rf2o LiDAR Odometry `/odom/lidar` (vx,vy,vyaw 퓨전)
+  - imu0: BNO055 `/imu/data` (각속도 + 선가속도 퓨전)
+  - 50Hz, 3D mode (엘레베이터 고려), gravity 제거
+- [x] `launch/ekf.launch.py` — rf2o + ekf_node
+
+**MJCF (training/rl_augmentation/envs/mjcf/)**
+- [x] `bambot.xml` — BamBot 전체 MJCF
+  - freejoint base, 3-wheel velocity actuator
+  - left/right SO-100 (motor actuator, 13 DOF total)
+  - 카메라, force/touch 센서
+- [x] `packages.xml` — 택배 4종 + 배달 목표 site
+- [x] `elevator_env.xml` — 엘레베이터 씬
+  - 내부 벽/문/바닥, 슬라이딩 도어 joint
+  - 버튼 패널 (1F/2F/3F/호출) + 외부 호출 패널
+  - 버튼 press joint (slide, stiffness) + touch 센서
+
+---
+
+## 다음 단계 — Phase 3 (3주차~5주차)
+
+### 3주차 계획
+- [ ] DA3 어댑터 구현 (`src/models/slam/da3_adapter.py`)
+- [ ] MASt3R-SLAM 백업 어댑터
+- [ ] YOLO-World 어댑터 (`src/models/detection/`)
+- [ ] Grounded SAM 2 어댑터 (`src/models/segmentation/`)
+- [ ] SALAD + LightGlue 어댑터 (`src/models/localization/`)
+- [ ] 맵 생성 파이프라인 (3D point cloud → 2D occupancy)
+- [ ] `src/nodes/semantic_mapping_node.py`, `map_builder_node.py`
 
 ---
 

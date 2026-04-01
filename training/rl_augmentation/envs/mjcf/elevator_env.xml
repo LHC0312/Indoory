@@ -1,0 +1,140 @@
+<!-- elevator_env.xml — 엘레베이터 환경 MJCF
+     버튼 패널 누르기 RL 학습용 scene
+     bambot.xml과 함께 include하여 사용
+-->
+<mujoco model="elevator_env">
+
+  <default>
+    <geom contype="1" conaffinity="1" condim="3"
+          friction="0.8 0.005 0.0001"/>
+    <joint damping="0.1"/>
+  </default>
+
+  <asset>
+    <material name="wall_mat"   rgba="0.92 0.92 0.92 1.0"/>
+    <material name="door_mat"   rgba="0.7 0.7 0.75 1.0"/>
+    <material name="button_off" rgba="0.2 0.2 0.2 1.0"/>
+    <material name="button_on"  rgba="0.1 0.5 1.0 1.0"/>
+    <material name="panel_mat"  rgba="0.3 0.3 0.35 1.0"/>
+  </asset>
+
+  <worldbody>
+
+    <!-- ============================================================
+         엘레베이터 내부 (2m × 1.5m × 2.5m)
+    ============================================================ -->
+    <!-- 뒤 벽 -->
+    <geom name="back_wall"  type="box" size="1.0 0.05 1.25"
+          pos="0 -0.75 1.25" material="wall_mat"/>
+    <!-- 좌 벽 -->
+    <geom name="left_wall"  type="box" size="0.05 0.75 1.25"
+          pos="-1.0 0 1.25" material="wall_mat"/>
+    <!-- 우 벽 -->
+    <geom name="right_wall" type="box" size="0.05 0.75 1.25"
+          pos="1.0 0 1.25" material="wall_mat"/>
+    <!-- 천장 -->
+    <geom name="ceiling"    type="box" size="1.0 0.75 0.05"
+          pos="0 0 2.5" material="wall_mat"/>
+    <!-- 바닥 -->
+    <geom name="elev_floor" type="box" size="1.0 0.75 0.05"
+          pos="0 0 -0.05" material="wall_mat"/>
+
+    <!-- ============================================================
+         엘레베이터 문 (2짝 슬라이딩)
+         RL 학습 시 문은 항상 열린 상태로 고정, Nav2 통합 시 활성화
+    ============================================================ -->
+    <body name="door_left" pos="-0.5 0.75 1.15">
+      <joint name="door_left_slide" type="slide" axis="-1 0 0"
+             range="0 0.45" damping="10.0"/>
+      <geom type="box" size="0.45 0.03 1.15" mass="15.0" material="door_mat"/>
+    </body>
+    <body name="door_right" pos="0.5 0.75 1.15">
+      <joint name="door_right_slide" type="slide" axis="1 0 0"
+             range="0 0.45" damping="10.0"/>
+      <geom type="box" size="0.45 0.03 1.15" mass="15.0" material="door_mat"/>
+    </body>
+
+    <!-- ============================================================
+         버튼 패널 (우 벽, 지상 1.1m 위치)
+         버튼: 1F, 2F, 3F, 문열림, 문닫힘
+    ============================================================ -->
+    <body name="button_panel" pos="0.9 -0.3 1.1">
+      <!-- 패널 베이스 -->
+      <geom name="panel_base" type="box" size="0.07 0.02 0.18"
+            mass="0.3" material="panel_mat"/>
+
+      <!-- 1F 버튼 -->
+      <body name="btn_1f" pos="0 -0.025 -0.10">
+        <joint name="btn_1f_press" type="slide" axis="0 1 0"
+               range="-0.008 0" damping="5.0" stiffness="500.0"/>
+        <geom name="btn_1f_geom" type="cylinder" size="0.015 0.008"
+              euler="1.5708 0 0" mass="0.01" material="button_off"/>
+        <site name="btn_1f_contact" pos="0 -0.008 0"/>
+      </body>
+
+      <!-- 2F 버튼 -->
+      <body name="btn_2f" pos="0 -0.025 0.0">
+        <joint name="btn_2f_press" type="slide" axis="0 1 0"
+               range="-0.008 0" damping="5.0" stiffness="500.0"/>
+        <geom name="btn_2f_geom" type="cylinder" size="0.015 0.008"
+              euler="1.5708 0 0" mass="0.01" material="button_off"/>
+        <site name="btn_2f_contact" pos="0 -0.008 0"/>
+      </body>
+
+      <!-- 3F 버튼 -->
+      <body name="btn_3f" pos="0 -0.025 0.10">
+        <joint name="btn_3f_press" type="slide" axis="0 1 0"
+               range="-0.008 0" damping="5.0" stiffness="500.0"/>
+        <geom name="btn_3f_geom" type="cylinder" size="0.015 0.008"
+              euler="1.5708 0 0" mass="0.01" material="button_off"/>
+        <site name="btn_3f_contact" pos="0 -0.008 0"/>
+      </body>
+
+      <!-- 호출 버튼 (외부 패널에도 동일 구조로 복제) -->
+      <body name="btn_call" pos="0 -0.025 0.20">
+        <joint name="btn_call_press" type="slide" axis="0 1 0"
+               range="-0.008 0" damping="5.0" stiffness="500.0"/>
+        <geom name="btn_call_geom" type="cylinder" size="0.02 0.008"
+              euler="1.5708 0 0" mass="0.01" rgba="0.8 0.6 0.0 1"/>
+        <site name="btn_call_contact" pos="0 -0.008 0"/>
+      </body>
+
+    </body><!-- button_panel -->
+
+    <!-- ============================================================
+         외부 호출 패널 (문 옆 벽, 로봇 접근 측)
+    ============================================================ -->
+    <body name="call_panel_outside" pos="1.1 0.8 1.1">
+      <geom name="call_panel_base" type="box" size="0.05 0.02 0.08"
+            mass="0.1" material="panel_mat"/>
+      <body name="btn_call_up" pos="0 -0.025 0.025">
+        <joint name="btn_call_up_press" type="slide" axis="0 1 0"
+               range="-0.008 0" damping="5.0" stiffness="500.0"/>
+        <geom type="cylinder" size="0.015 0.008" euler="1.5708 0 0"
+              mass="0.01" rgba="0.8 0.6 0.0 1"/>
+        <site name="btn_call_up_contact" pos="0 -0.008 0"/>
+      </body>
+    </body>
+
+    <!-- ============================================================
+         버튼 누르기 목표 영역 (reward site)
+    ============================================================ -->
+    <site name="target_btn_1f"     pos="0.9  -0.355 1.0"  size="0.02" rgba="1 0 0 0.5"/>
+    <site name="target_btn_2f"     pos="0.9  -0.355 1.1"  size="0.02" rgba="1 0 0 0.5"/>
+    <site name="target_btn_3f"     pos="0.9  -0.355 1.2"  size="0.02" rgba="1 0 0 0.5"/>
+    <site name="target_btn_call"   pos="1.1   0.755 1.125" size="0.02" rgba="0.8 0.6 0 0.5"/>
+
+  </worldbody>
+
+  <!-- ============================================================
+       버튼 압력 센서
+  ============================================================ -->
+  <sensor>
+    <touch name="btn_1f_touch"    site="btn_1f_contact"/>
+    <touch name="btn_2f_touch"    site="btn_2f_contact"/>
+    <touch name="btn_3f_touch"    site="btn_3f_contact"/>
+    <touch name="btn_call_touch"  site="btn_call_contact"/>
+    <touch name="btn_call_up_touch" site="btn_call_up_contact"/>
+  </sensor>
+
+</mujoco>

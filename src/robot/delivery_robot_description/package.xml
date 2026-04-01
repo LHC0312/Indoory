@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>delivery_robot_description</name>
+  <version>0.1.0</version>
+  <description>BamBot (LeKiwi + SO-100) URDF 및 메시 파일</description>
+  <maintainer email="dev@delivery-robot.local">Delivery Robot Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>urdf</depend>
+  <depend>xacro</depend>
+  <depend>robot_state_publisher</depend>
+  <depend>joint_state_publisher</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

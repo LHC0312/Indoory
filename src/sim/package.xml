@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>delivery_robot_sim</name>
+  <version>0.1.0</version>
+  <description>Sim Server — Unity ROS-TCP 브릿지, 센서 리맵핑, 엘레베이터/택배 시뮬</description>
+  <maintainer email="dev@delivery-robot.local">Delivery Robot Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>builtin_interfaces</depend>
+
+  <!-- ROS-TCP-Endpoint (ros_tcp_endpoint) -->
+  <exec_depend>ros_tcp_endpoint</exec_depend>
+
+  <!-- Robot description (URDF TF) -->
+  <exec_depend>delivery_robot_description</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

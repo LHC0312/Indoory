@@ -1,0 +1,129 @@
+<?xml version="1.0"?>
+<!--
+  LeKiwi Omni-Wheel Base URDF
+  3-wheel holonomic drive (120° spacing)
+  Based on BamBot / LeKiwi hardware
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lekiwi_base">
+
+  <!-- ============================================================
+       Parameters
+  ============================================================ -->
+  <xacro:property name="base_radius"     value="0.175"/>  <!-- m -->
+  <xacro:property name="base_height"     value="0.08"/>
+  <xacro:property name="base_mass"       value="3.5"/>    <!-- kg (base + battery) -->
+  <xacro:property name="wheel_radius"    value="0.05"/>
+  <xacro:property name="wheel_width"     value="0.04"/>
+  <xacro:property name="wheel_mass"      value="0.15"/>
+  <xacro:property name="wheel_offset_r"  value="0.16"/>   <!-- distance from center -->
+  <xacro:property name="wheel_z"         value="${-base_height/2 + wheel_radius}"/>
+
+  <!-- ============================================================
+       Inertia Macros
+  ============================================================ -->
+  <xacro:macro name="cylinder_inertia" params="mass r h">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(3*r*r + h*h)/12}" ixy="0" ixz="0"
+               iyy="${mass*(3*r*r + h*h)/12}" iyz="0"
+               izz="${mass*r*r/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ============================================================
+       Base Link
+  ============================================================ -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <cylinder radius="${base_radius}" length="${base_height}"/>
+      </geometry>
+      <material name="dark_gray">
+        <color rgba="0.2 0.2 0.2 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${base_radius}" length="${base_height}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${base_mass}"/>
+      <inertia ixx="${base_mass*(3*base_radius*base_radius + base_height*base_height)/12}"
+               ixy="0" ixz="0"
+               iyy="${base_mass*(3*base_radius*base_radius + base_height*base_height)/12}"
+               iyz="0"
+               izz="${base_mass*base_radius*base_radius/2}"/>
+    </inertial>
+  </link>
+
+  <!-- ============================================================
+       Wheel Macro — 120° spaced omni wheels
+  ============================================================ -->
+  <xacro:macro name="omni_wheel" params="name angle">
+    <xacro:property name="wx" value="${wheel_offset_r * cos(angle)}"/>
+    <xacro:property name="wy" value="${wheel_offset_r * sin(angle)}"/>
+
+    <link name="${name}_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="black">
+          <color rgba="0.05 0.05 0.05 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:cylinder_inertia mass="${wheel_mass}" r="${wheel_radius}" h="${wheel_width}"/>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="${wx} ${wy} ${wheel_z}" rpy="0 0 ${angle}"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.01" friction="0.1"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- 3 omni wheels at 0°, 120°, 240° -->
+  <xacro:omni_wheel name="wheel_front"  angle="0.0"/>
+  <xacro:omni_wheel name="wheel_left"   angle="${2*pi/3}"/>
+  <xacro:omni_wheel name="wheel_right"  angle="${-2*pi/3}"/>
+
+  <!-- ============================================================
+       Footprint (Nav2 용)
+  ============================================================ -->
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${base_height/2 + wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================
+       Sensor Mounts (placeholder origins — 나중에 조정)
+  ============================================================ -->
+  <!-- LiDAR -->
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 ${base_height/2 + 0.03}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- IMU -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+</robot>
