@@ -11,17 +11,10 @@ find_package(nav_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   # ─── Service: 배달 작업 생성 ───────────────────
   "srv/CreateDeliveryTask.srv"
-  "srv/CancelDeliveryTask.srv"
-  "srv/GetDeliveryStatus.srv"
 
   # ─── Service: 맵 관리 ──────────────────────────
-  "srv/LoadFloorMap.srv"
   "srv/SwitchFloor.srv"
   "srv/GlobalLocalize.srv"
-
-  # ─── Service: 엘레베이터 ───────────────────────
-  "srv/CallElevator.srv"
-  "srv/PressElevatorButton.srv"
 
   # ─── Service: AI 모델 관리 ─────────────────────
   "srv/SwitchAIModel.srv"
@@ -29,7 +22,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   # ─── Action: 배달 작업 (Nav2 스타일) ──────────
   "action/DeliverPackage.action"
   "action/GraspObject.action"
-  "action/PressButton.action"
   "action/RideElevator.action"
 
   # ─── Message: 로봇 상태 ───────────────────────
@@ -37,7 +29,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DeliveryTask.msg"
   "msg/SemanticObject.msg"
   "msg/ElevatorStatus.msg"
-  "msg/FloorInfo.msg"
 
   DEPENDENCIES std_msgs geometry_msgs sensor_msgs nav_msgs
 )

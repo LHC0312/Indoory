@@ -23,6 +23,7 @@
 
   <depend>delivery_robot_description</depend>
   <depend>delivery_robot_ekf</depend>
+  <exec_depend>delivery_robot_ops</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

@@ -17,13 +17,11 @@ robot_server.launch.py — Robot Server 전체 스택 런치
 """
 import os
 from launch import LaunchDescription
-from launch.actions import (
-    DeclareLaunchArgument, IncludeLaunchDescription, GroupAction
-)
-from launch.conditions import IfCondition, UnlessCondition
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from ament_index_python.packages import get_package_share_directory
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
@@ -33,6 +31,8 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='true')
     map_file     = LaunchConfiguration('map_file',     default='')
+    building_config = LaunchConfiguration('building_config', default='/ros_v4/config/building.yaml')
+    initial_floor = LaunchConfiguration('initial_floor', default='1')
 
     # ---- Robot Description ----
     description = IncludeLaunchDescription(
@@ -58,7 +58,20 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': use_sim_time,
             'map_file': map_file,
+            'building_config': building_config,
+            'initial_floor': initial_floor,
         }.items()
+    )
+
+    floor_switcher = Node(
+        package='delivery_robot_ops',
+        executable='floor_map_switcher_node',
+        name='floor_map_switcher',
+        output='screen',
+        parameters=[{
+            'config_path': building_config,
+            'initial_floor': initial_floor,
+        }],
     )
 
     return LaunchDescription([
@@ -66,7 +79,12 @@ def generate_launch_description():
                               description='시뮬 시간 사용 여부'),
         DeclareLaunchArgument('map_file', default_value='',
                               description='Nav2 맵 YAML 경로'),
+        DeclareLaunchArgument('building_config', default_value='/ros_v4/config/building.yaml',
+                              description='건물 설정 YAML 경로'),
+        DeclareLaunchArgument('initial_floor', default_value='1',
+                              description='초기 활성 층 번호'),
         description,
         ekf,
         nav2,
+        floor_switcher,
     ])

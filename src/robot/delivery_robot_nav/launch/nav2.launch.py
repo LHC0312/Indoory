@@ -12,12 +12,32 @@ nav2.launch.py — Nav2 전체 스택 런치 (Robot Server)
   ros2 launch delivery_robot_nav nav2.launch.py map_file:=/path/to/floor_1.yaml
 """
 import os
+import yaml
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
+
+
+def _resolve_initial_map(map_file: str, building_config: str, initial_floor: str) -> str:
+    if map_file:
+        return map_file
+
+    with open(building_config, "r", encoding="utf-8") as file:
+        cfg = yaml.safe_load(file)
+
+    target_floor = int(initial_floor)
+    for floor in cfg.get("building", {}).get("floors", []):
+        if int(floor.get("id", -1)) == target_floor:
+            chosen = floor["map_file"]
+            if os.path.isabs(chosen):
+                return chosen
+
+            workspace_root = os.path.dirname(os.path.dirname(building_config))
+            return os.path.normpath(os.path.join(workspace_root, chosen))
+
+    raise RuntimeError(f"Initial floor {target_floor} not found in {building_config}")
 
 
 def generate_launch_description():
@@ -26,19 +46,29 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='true')
     map_file     = LaunchConfiguration('map_file',     default='')
+    building_config = LaunchConfiguration('building_config', default='/ros_v4/config/building.yaml')
+    initial_floor = LaunchConfiguration('initial_floor', default='1')
     autostart    = LaunchConfiguration('autostart',    default='true')
 
-    # --- Map Server ---
-    map_server = Node(
-        package='nav2_map_server',
-        executable='map_server',
-        name='map_server',
-        output='screen',
-        parameters=[
-            nav2_params_file,
-            {'yaml_filename': map_file, 'use_sim_time': use_sim_time}
-        ],
-    )
+    def create_map_server(context, *args, **kwargs):
+        resolved_map = _resolve_initial_map(
+            map_file.perform(context),
+            building_config.perform(context),
+            initial_floor.perform(context),
+        )
+
+        return [
+            Node(
+                package='nav2_map_server',
+                executable='map_server',
+                name='map_server',
+                output='screen',
+                parameters=[
+                    nav2_params_file,
+                    {'yaml_filename': resolved_map, 'use_sim_time': use_sim_time}
+                ],
+            )
+        ]
 
     # --- AMCL (LiDAR fallback localization) ---
     amcl = Node(
@@ -142,8 +172,12 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('map_file',     default_value='',
                               description='맵 YAML 파일 경로'),
+        DeclareLaunchArgument('building_config', default_value='/ros_v4/config/building.yaml',
+                              description='건물 설정 YAML 경로'),
+        DeclareLaunchArgument('initial_floor', default_value='1',
+                              description='초기 활성 층 번호'),
         DeclareLaunchArgument('autostart',    default_value='true'),
-        map_server,
+        OpaqueFunction(function=create_map_server),
         amcl,
         planner,
         controller,
