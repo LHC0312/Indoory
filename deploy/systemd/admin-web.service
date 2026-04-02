@@ -1,0 +1,16 @@
+[Unit]
+Description=Delivery Robot Admin Web
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=robot
+WorkingDirectory=/home/robot/ros_v4
+ExecStart=/home/robot/ros_v4/deploy/start_admin_web.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

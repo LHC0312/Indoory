@@ -1,0 +1,17 @@
+[Unit]
+Description=Delivery Robot Robot Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=robot
+WorkingDirectory=/home/robot/ros_v4
+Environment=ROS_DOMAIN_ID=42
+Environment=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ExecStart=/home/robot/ros_v4/deploy/start_robot_server.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
